@@ -84,21 +84,24 @@ export class ParentService {
             childId,
             startWindow,
             endWindow,
-            'raw.start raw.duration',
-        )) as unknown as Array<{ raw: { start: Date | string; duration?: number } }>;
+            'raw prediction alerts',
+        )) as unknown as Array<{
+            _id: { toString(): string };
+            raw: { start: Date | string; end: Date | string; duration: number };
+            prediction: { state: import('../interfaces/index.js').PredictionState; confidence: number; addictionRisk: number };
+            alerts: import('../interfaces/index.js').IAlerts;
+        }>;
 
-        const dailyBreakdown: Array<{ day: string; min: number }> = [];
+        const dailyBreakdown: WeeklyPlaytimeResponse['dailyBreakdown'] = [];
         for (let i = 6; i >= 0; i--) {
             const dayStart = new Date(startOfToday.getTime() - i * dayMs);
             const dayEnd = new Date(dayStart.getTime() + dayMs);
 
-            const dayTotal = sessions.reduce((sum, s) => {
-                const start = new Date(s.raw?.start);
-                if (start >= dayStart && start < dayEnd) {
-                    return sum + (s.raw?.duration || 0);
-                }
-                return sum;
-            }, 0);
+            const daySessions = sessions.filter((s) => {
+                const start = new Date(s.raw.start);
+                return start >= dayStart && start < dayEnd;
+            }).sort((a, b) => new Date(b.raw.start).getTime() - new Date(a.raw.start).getTime());
+            const dayTotal = daySessions.reduce((sum, s) => sum + (s.raw.duration || 0), 0);
 
             dailyBreakdown.push({
                 day: dayStart.toLocaleDateString('en-IN', {
@@ -106,6 +109,15 @@ export class ParentService {
                     timeZone: 'Asia/Kolkata',
                 }),
                 min: Number(dayTotal.toFixed(2)),
+                date: dayStart.toISOString(),
+                sessions: daySessions.map((session) => ({
+                    id: session._id.toString(),
+                    start: session.raw.start,
+                    end: session.raw.end,
+                    duration: session.raw.duration,
+                    prediction: session.prediction,
+                    alerts: session.alerts,
+                })),
             });
         }
 

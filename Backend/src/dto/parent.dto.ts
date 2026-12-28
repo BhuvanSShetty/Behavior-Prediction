@@ -23,6 +23,15 @@ export interface ParentDashboardResponse {
 export interface WeeklyPlaytimeDay {
     day: string;
     min: number;
+    date: string;
+    sessions: Array<{
+        id: string;
+        start: Date | string;
+        end: Date | string;
+        duration: number;
+        prediction: { state: PredictionState; confidence: number; addictionRisk: number };
+        alerts: IAlerts;
+    }>;
 }
 
 export interface WeeklyPlaytimeResponse {
